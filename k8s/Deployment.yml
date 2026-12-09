@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: java-apps
+spec: 
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: java-apps
+
+  template:
+    metadata:
+      labels:
+        app: java-apps
+
+    spec:
+      containers:
+        -  name: javaapp-cont
+           image: java-cicd-demo:2.0
+           ports:
+             - containerPort: 8080
