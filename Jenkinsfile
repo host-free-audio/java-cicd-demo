@@ -2,11 +2,18 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+        timestamps()
+    }
+
     environment {
-        IMAGE_NAME = "java-cicd-demo"
-        IMAGE_TAG = "3.0"
+        IMAGE_NAME = "vengat01/java-cicd-demo"
+        IMAGE_TAG = "build-${BUILD_NUMBER}"
+
         DEPLOYMENT_NAME = "java-apps"
         CONTAINER_NAME = "javaapp-cont"
+
         KUBECONFIG = "/var/jenkins_home/jenkins-kubeconfig.yaml"
     }
 
@@ -14,8 +21,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/host-free-audio/java-cicd-demo.git'
+                checkout scm
             }
         }
 
@@ -27,7 +33,29 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .'
+                sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG .'
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USER" --password-stdin
+
+                        docker push $IMAGE_NAME:$IMAGE_TAG
+
+                        docker logout
+                    '''
+                }
             }
         }
 
